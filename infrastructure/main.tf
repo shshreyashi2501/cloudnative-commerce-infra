@@ -7,10 +7,25 @@ terraform {
       version = "~> 5.0"
     }
   }
+
+  cloud {
+    organization = "platform-enginnering-demo-164"
+    workspaces {
+      name = "cnc-logging-dev"
+    }
+  }
 }
 
 provider "aws" {
-  region = "us-east-2"   # ✅ OHIO REGION
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      ManagedBy   = "PlatformTeam"
+      Environment = "dev"
+      Project     = "CloudNative-Commerce-infra"
+    }
+  }
 }
 
 data "aws_caller_identity" "current" {}
@@ -20,24 +35,32 @@ variable "environment" {
 }
 
 variable "bucket_prefix" {
-  default = "cnc-logs"
+  default = "cnc-log"
 }
 
-variable "owner_email" {}
+variable "owner_email" {
+  default = "shreyashi@example.com"
+}
 
 resource "aws_s3_bucket" "logs" {
   bucket = "${var.bucket_prefix}-${data.aws_caller_identity.current.account_id}-${var.environment}"
+
+  tags = {
+    Owner = var.owner_email
+  }
 }
 
-resource "aws_s3_bucket_versioning" "logs" {
+resource "aws_s3_bucket_versioning" "logs_versioning" {
   bucket = aws_s3_bucket.logs.id
+
   versioning_configuration {
     status = "Enabled"
   }
 }
 
-resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
+resource "aws_s3_bucket_server_side_encryption_configuration" "logs_sse" {
   bucket = aws_s3_bucket.logs.id
+
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -45,7 +68,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "logs" {
   }
 }
 
-resource "aws_s3_bucket_public_access_block" "logs" {
+resource "aws_s3_bucket_public_access_block" "logs_public_block" {
   bucket                  = aws_s3_bucket.logs.id
   block_public_acls       = true
   block_public_policy     = true
