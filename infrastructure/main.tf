@@ -9,7 +9,7 @@ terraform {
   }
 
   cloud {
-    organization = "platform-enginnering-demo-164"
+    organization = "platform-engineering-demo-164"
     workspaces {
       name = "cnc-logging-dev"
     }
